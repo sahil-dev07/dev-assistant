@@ -1,36 +1,70 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Dev Assistant
 
-## Getting Started
+A streaming AI chatbot that acts as a **senior full-stack developer** — it answers coding questions with production-minded, code-first responses. Built to practice the fundamentals of shipping LLM features: streaming UX, system prompts, multi-turn context, and a provider-agnostic architecture.
 
-First, run the development server:
+## ✨ Features
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+- **Token-by-token streaming** — responses render live, the expected modern chat UX
+- **Custom system prompt** — a senior-dev persona tuned to a JS/TS · React · Express stack
+- **Multi-turn memory** — the full conversation history is sent each turn (the API is stateless)
+- **Rich markdown rendering** — headings, lists, and syntax-highlighted code blocks
+- **Provider-agnostic** — built on the Vercel AI SDK, so swapping Claude ↔ GPT is a one-line change
+
+## 🛠️ Tech Stack
+
+- **Framework:** Next.js (App Router) · React · TypeScript
+- **AI:** Vercel AI SDK (`ai`, `@ai-sdk/react`) with the Anthropic provider (`@ai-sdk/anthropic`)
+- **Model:** Claude Haiku 4.5 (`claude-haiku-4-5-20251001`) — fast and cheap for dev loops
+- **Styling:** Tailwind CSS
+- **Markdown:** `react-markdown` · `remark-gfm` · `rehype-highlight`
+
+## 🏗️ How it works
+
+```text
+Browser (useChat)  ──POST /api/chat──►  Route Handler (streamText → Claude)
+       ▲                                              │
+       └──────────  streamed tokens (SSE)  ◄──────────┘
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+- **`app/page.tsx`** — client UI using the `useChat` hook (message state, streaming, markdown, auto-scroll).
+- **`app/api/chat/route.ts`** — server Route Handler that calls `streamText` with the system prompt and streams Claude's reply back as Server-Sent Events.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+The Anthropic API is **stateless**, so the client resends the full message history on every request — that's what gives the conversation its memory.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## 🚀 Getting started
 
-## Learn More
+### Prerequisites
 
-To learn more about Next.js, take a look at the following resources:
+- Node.js 20+ and npm
+- An [Anthropic API key](https://console.anthropic.com)
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+### Setup
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+```bash
+# 1. Install dependencies
+npm install
 
-## Deploy on Vercel
+# 2. Create your env file from the template, then add your key
+cp .env.example .env.local       # Windows: copy .env.example .env.local
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+# 3. Run the dev server
+npm run dev
+```
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Open [http://localhost:3000](http://localhost:3000) and start chatting.
+
+> `.env.local` is gitignored — your API key is never committed.
+
+## 📁 Key files
+
+| File | Role |
+| --- | --- |
+| `app/api/chat/route.ts` | Streaming Claude endpoint + system prompt |
+| `app/page.tsx` | Chat UI: `useChat`, markdown rendering, auto-scroll |
+| `app/layout.tsx` | Root layout |
+
+## 🗺️ Next steps
+
+- [ ] Structured output (typed JSON responses)
+- [ ] Tool calling / function use
+- [ ] Retrieval-augmented generation (RAG) over a document set
